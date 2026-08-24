@@ -264,7 +264,7 @@ public class ItemSelectionScreen extends Screen {
     @Override
     public void onClose() {
         if (Lwib.mc != null) {
-            Lwib.mc.setScreen(parent);
+            Lwib.mc.setScreenAndShow(parent);
         }
     }
 

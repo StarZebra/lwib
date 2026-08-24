@@ -81,7 +81,7 @@ public class InvButtonEditorScreen extends Screen {
                     selectedButton.setColor(selectedColor);
                 }
             });
-            Lwib.mc.setScreen(colorScreen);
+            Lwib.mc.setScreenAndShow(colorScreen);
         }).bounds(0, 0, 14, 15).build();
 
         this.selectColorButton.setTooltip(Tooltip.create(Component.literal("Change button color")));
@@ -124,7 +124,7 @@ public class InvButtonEditorScreen extends Screen {
         this.commandBox.setVisible(false);
         this.commandBox.setMaxLength(50);
         this.commandBox.setValue(string);
-        this.commandBox.setHint(Component.literal("/visit iCop"));
+        this.commandBox.setHint(Component.literal("/lobby"));
     }
 
     @Override
@@ -257,8 +257,10 @@ public class InvButtonEditorScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (selectedButton == null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float prevSize = selectedButton.getSize();
-        float step = (float) (0.1 * scrollY);
-        selectedButton.setButtonSize(prevSize + step);
+        float step = (float) (1 / 10f * scrollY);
+        float newSize = prevSize + step;
+        float truncatedSize = Math.round(newSize * 10) / 10f;
+        selectedButton.setButtonSize(truncatedSize);
         return true;
     }
 
@@ -291,7 +293,7 @@ public class InvButtonEditorScreen extends Screen {
 
             renderEditor(graphics, x, y);
 
-            graphics.centeredText(Lwib.mc.font, Component.literal("Hint: You can resize a button with scroll wheel while editing it."), this.width / 2, 20, 0xFFAAAAAA);
+            graphics.centeredText(Lwib.mc.font, Component.literal("Tip: You can resize a button with scroll wheel while editing it."), this.width / 2, 20, 0xFFAAAAAA);
         }
 
         if (this.deleteButton != null) {
@@ -313,7 +315,7 @@ public class InvButtonEditorScreen extends Screen {
     private void renderEditor(GuiGraphicsExtractor graphics, int x, int y) {
         int color = 0xFFFFFFFF;
         String str = "Create a button";
-        ItemStack icon = Items.GRAY_DYE.getDefaultInstance();
+        ItemStack icon = Items.DYE.gray().getDefaultInstance();
         float size = 1f;
 
         if (selectedButton != null) {
