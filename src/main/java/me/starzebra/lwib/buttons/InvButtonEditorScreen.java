@@ -159,7 +159,7 @@ public class InvButtonEditorScreen extends Screen {
                 selectedButton.setColor(selectedColor);
             }
         });
-        Lwib.mc.setScreenAndShow(colorScreen);
+        Lwib.setScreen(colorScreen);
     }
 
     private void initEditor() {
@@ -392,7 +392,7 @@ public class InvButtonEditorScreen extends Screen {
     private void renderEditor(GuiGraphicsExtractor graphics, int x, int y) {
         int color = DEFAULT_BUTTON_COLOR;
         String str = "Create a button";
-        ItemStack icon = Items.DYE.gray().getDefaultInstance();
+        ItemStack icon = Items.GRAY_DYE.getDefaultInstance();
         float size = 1f;
 
         if (selectedButton != null) {

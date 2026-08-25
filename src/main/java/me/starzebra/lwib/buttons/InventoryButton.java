@@ -59,13 +59,13 @@ public class InventoryButton extends AbstractWidget {
         this.offsetY = y;
         this.command = command;
         this.color = 0xFFFFFFFF;
-        this.icon = ItemStackTemplate.fromNonEmptyStack(Items.DYE.gray().getDefaultInstance());
+        this.icon = ItemStackTemplate.fromNonEmptyStack(Items.GRAY_DYE.getDefaultInstance());
         this.size = 1f;
         this.isBottomAnchored = bottomAnchored;
     }
 
     private void updateScreenPos(){
-        Screen screen = Lwib.mc.gui.screen();
+        Screen screen = Lwib.mc.screen;
 
         if (screen instanceof AbstractContainerScreen<?> container) {
             var handledScreen = (AbstractContainerScreenAccessor) container;
