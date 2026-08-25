@@ -20,12 +20,12 @@ import org.jspecify.annotations.NonNull;
 
 public class InventoryButton extends AbstractWidget {
 
-    private final int offsetX;
-    private final int offsetY;
+    private int offsetX;
+    private int offsetY;
     private String command;
     private long lastClicked = 0L;
     private boolean markedForDeletion = false;
-    private final boolean isBottomAnchored;
+    private boolean isBottomAnchored;
     private int color;
     private ItemStackTemplate icon;
     private float size;
@@ -132,6 +132,12 @@ public class InventoryButton extends AbstractWidget {
     @Override
     public void playDownSound(@NonNull SoundManager handler) {
         // Remove the click sound
+    }
+
+    public void updatePos(int newX, int newY, boolean newIsBottom) {
+        offsetX = newX;
+        offsetY = newY;
+        isBottomAnchored = newIsBottom;
     }
 
     public int getOffsetX() {

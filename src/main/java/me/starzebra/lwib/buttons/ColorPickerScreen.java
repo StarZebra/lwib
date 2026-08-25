@@ -125,7 +125,7 @@ public class ColorPickerScreen extends Screen {
         // Confirm button
         this.confirmButton = Button.builder(
                 Component.literal("Apply"),
-                button -> {
+                _ -> {
                     int color = (alpha << 24) | (red << 16) | (green << 8) | blue;
                     callback.onColorSelected(color);
                     this.onClose();
