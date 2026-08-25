@@ -48,7 +48,7 @@ public class Lwib implements ModInitializer {
         ClientCommandRegistrationCallback.EVENT.register(EditCommand::init);
         ClientTickEvents.END_CLIENT_TICK.register((mc -> {
             if(newScreen != null){
-                mc.setScreenAndShow(newScreen);
+                mc.gui.setScreen(newScreen);
                 newScreen = null;
             }
         }));
