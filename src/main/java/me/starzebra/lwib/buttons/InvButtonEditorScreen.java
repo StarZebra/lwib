@@ -25,18 +25,27 @@ import java.awt.*;
 public class InvButtonEditorScreen extends Screen {
 
     public static final Identifier INVENTORY = Identifier.withDefaultNamespace("textures/gui/container/inventory.png");
-    private final int imageWidth = 176;
-    private final int imageHeight = 166;
-    private int leftPos = (Lwib.mc.getWindow().getGuiScaledWidth() - imageWidth) / 2;
-    private int topPos = (Lwib.mc.getWindow().getGuiScaledHeight() - imageHeight) / 2;
+
+    private static final int IMAGE_WIDTH = 176;
+    private static final int IMAGE_HEIGHT = 166;
+    private static final int EDITOR_WIDTH = 120;
+    private static final int EDITOR_BUTTON_WIDTH = 14;
+    private static final int EDITOR_BUTTON_HEIGHT = 15;
+    private static final int DEFAULT_BUTTON_COLOR = 0xFFFFFFFF;
+
+    private int leftPos = (Lwib.mc.getWindow().getGuiScaledWidth() - IMAGE_WIDTH) / 2;
+    private int topPos = (Lwib.mc.getWindow().getGuiScaledHeight() - IMAGE_HEIGHT) / 2;
+
     private EditBox commandBox;
     private Button deleteButton;
     private Button selectItemButton;
     private Button selectColorButton;
     private Vec2 newBtnPos;
     private InventoryButton selectedButton;
-    private final int EDITOR_WIDTH = 120;
+
     private boolean dragging = false;
+    private int oldX = 0;
+    private int oldY = 0;
 
     public InvButtonEditorScreen() {
         super(Component.literal("Edit inventory buttons"));
@@ -49,86 +58,108 @@ public class InvButtonEditorScreen extends Screen {
         updateScreen();
     }
 
-    private void updateScreen(){
-        leftPos = (Lwib.mc.getWindow().getGuiScaledWidth() - imageWidth) / 2;
-        topPos = (Lwib.mc.getWindow().getGuiScaledHeight() - imageHeight) / 2;
+    private void updateScreen() {
+        leftPos = (Lwib.mc.getWindow().getGuiScaledWidth() - IMAGE_WIDTH) / 2;
+        topPos = (Lwib.mc.getWindow().getGuiScaledHeight() - IMAGE_HEIGHT) / 2;
 
         for (InventoryButton button : Lwib.inventoryButtons) {
-
-            if (button.isBottomAnchored()) {
-                button.setY(topPos + imageHeight + button.getOffsetY());
-            } else {
-                button.setY(topPos + button.getOffsetY());
-            }
-            button.setX(leftPos + button.getOffsetX());
+            positionButton(button);
         }
 
         selectedButton = null;
         newBtnPos = null;
-        this.deleteButton = null;
-        this.selectItemButton = null;
-        this.selectColorButton = null;
+        clearEditorControls();
         this.commandBox.setVisible(false);
+    }
+
+    private void positionButton(InventoryButton button) {
+        int y = button.isBottomAnchored()
+                ? topPos + IMAGE_HEIGHT + button.getOffsetY()
+                : topPos + button.getOffsetY();
+        button.setY(y);
+        button.setX(leftPos + button.getOffsetX());
     }
 
     private InventoryButton getHoveredButtonOrNull(int x, int y) {
         for (InventoryButton button : Lwib.inventoryButtons) {
             if (button.isMarkedForDeletion()) continue;
-            var buttonBounds = button.getRectangle();
-            if (buttonBounds.containsPoint(x, y)) {
+            if (button.getRectangle().containsPoint(x, y)) {
                 return button;
             }
         }
         return null;
     }
 
-    private void initColorPicker() {
-        int currentColor = selectedButton != null ? selectedButton.getColor() : 0xFFFFFFFF;
-        if (newBtnPos == null && selectedButton == null) return;
+    private Button createEditorButton(Component message, Component tooltip, Button.OnPress onPress) {
+        Button button = Button.builder(message, onPress)
+                .bounds(0, 0, EDITOR_BUTTON_WIDTH, EDITOR_BUTTON_HEIGHT)
+                .build();
+        button.setTooltip(Tooltip.create(tooltip));
+        return button;
+    }
 
-        this.selectColorButton = Button.builder(Component.literal("C"), _ -> {
-            // Open the color picker screen
-            ColorPickerScreen colorScreen = new ColorPickerScreen(this, currentColor, (selectedColor) -> {
-                // This callback is called when a color is selected
-                if (selectedButton != null) {
-                    selectedButton.setColor(selectedColor);
-                }
-            });
-            Lwib.mc.setScreenAndShow(colorScreen);
-        }).bounds(0, 0, 14, 15).build();
+    private void clearEditorControls() {
+        this.deleteButton = null;
+        this.selectItemButton = null;
+        this.selectColorButton = null;
+    }
 
-        this.selectColorButton.setTooltip(Tooltip.create(Component.literal("Change button color")));
+    private void initEditorControls() {
+        initDeleteButton();
+        initItemSelector();
+        initColorPicker();
+    }
+
+    private void initDeleteButton() {
+        this.deleteButton = createEditorButton(
+                Component.literal("D").withColor(Color.RED.getRGB()),
+                Component.literal("Delete this button").withColor(Color.RED.getRGB()),
+                _ -> deleteSelectedButton()
+        );
+    }
+
+    private void deleteSelectedButton() {
+        if (selectedButton != null) {
+            selectedButton.setMarkedForDeletion(true);
+        }
+        this.updateScreen();
     }
 
     private void initItemSelector() {
-        this.selectItemButton = Button.builder(Component.literal("I"), _ -> {
-            ItemSelectionScreen itemScreen = new ItemSelectionScreen(this, (item) -> {
-                if (item != null) {
-                    selectedButton.setIcon(item);
-                }
-            });
-            Lwib.setScreen(itemScreen);
-        }).bounds(0, 0, 14, 15).build();
-
-        this.selectItemButton.setTooltip(Tooltip.create(Component.literal("Select display item").withColor(Color.WHITE.getRGB())));
+        this.selectItemButton = createEditorButton(
+                Component.literal("I"),
+                Component.literal("Select display item").withColor(Color.WHITE.getRGB()),
+                _ -> openItemSelector()
+        );
     }
 
-    private void initDelete() {
-        this.deleteButton = Button.builder(Component.empty(), _ -> {
-            for (InventoryButton btn : Lwib.inventoryButtons) {
-                if (btn == selectedButton) {
-                    btn.setMarkedForDeletion(true);
-                }
+    private void openItemSelector() {
+        ItemSelectionScreen itemScreen = new ItemSelectionScreen(this, (item) -> {
+            if (item != null) {
+                selectedButton.setIcon(item);
             }
-            this.updateScreen();
-        }).bounds(0, 0, 14, 15).build();
+        });
+        Lwib.setScreen(itemScreen);
+    }
 
-        this.deleteButton.setTooltip(Tooltip.create(Component.literal("Delete this button").withColor(Color.RED.getRGB())));
-        this.deleteButton.setMessage(Component.literal("D").withColor(Color.RED.getRGB()));
+    private void initColorPicker() {
+        if (newBtnPos == null && selectedButton == null) return;
 
-        initItemSelector();
+        int currentColor = selectedButton != null ? selectedButton.getColor() : DEFAULT_BUTTON_COLOR;
+        this.selectColorButton = createEditorButton(
+                Component.literal("C"),
+                Component.literal("Change button color"),
+                _ -> openColorPicker(currentColor)
+        );
+    }
 
-        initColorPicker();
+    private void openColorPicker(int currentColor) {
+        ColorPickerScreen colorScreen = new ColorPickerScreen(this, currentColor, (selectedColor) -> {
+            if (selectedButton != null) {
+                selectedButton.setColor(selectedColor);
+            }
+        });
+        Lwib.mc.setScreenAndShow(colorScreen);
     }
 
     private void initEditor() {
@@ -147,7 +178,7 @@ public class InvButtonEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(@NonNull KeyEvent keyEvent) {
-        if(this.commandBox.keyPressed(keyEvent)){
+        if (this.commandBox.keyPressed(keyEvent)) {
             return true;
         } else if (this.commandBox.isFocused() && this.commandBox.isVisible() && keyEvent.input() == GLFW.GLFW_KEY_ENTER) {
 
@@ -167,7 +198,7 @@ public class InvButtonEditorScreen extends Screen {
             this.updateScreen();
 
             return true;
-        }else if (this.commandBox.isFocused() && this.commandBox.isVisible() && !keyEvent.isEscape()){
+        } else if (this.commandBox.isFocused() && this.commandBox.isVisible() && !keyEvent.isEscape()) {
             return true;
         } else if (keyEvent.key() == InputConstants.KEY_LCONTROL) {
             dragging = !dragging;
@@ -176,31 +207,41 @@ public class InvButtonEditorScreen extends Screen {
         return super.keyPressed(keyEvent);
     }
 
+    private boolean isInBottomHalf(float y) {
+        return y > (topPos + (IMAGE_HEIGHT / 2f));
+    }
+
     private @NonNull InventoryButton createInventoryButton() {
-        boolean isBottomHalf = newBtnPos.y > (topPos + (imageHeight / 2f));
+        boolean isBottomHalf = isInBottomHalf(newBtnPos.y);
+        int relX = (int) (newBtnPos.x - leftPos);
+        int relY = isBottomHalf
+                ? (int) (newBtnPos.y - (topPos + IMAGE_HEIGHT))
+                : (int) (newBtnPos.y - topPos);
 
-        InventoryButton button;
-
-        if (isBottomHalf) {
-            button = new InventoryButton((int) (newBtnPos.x - leftPos), (int) (newBtnPos.y - (topPos + imageHeight)), this.commandBox.getValue().trim(), true);
-        } else {
-            button = new InventoryButton((int) (newBtnPos.x - leftPos), (int) (newBtnPos.y - topPos), this.commandBox.getValue().trim(), false);
-        }
-        return button;
+        return new InventoryButton(relX, relY, this.commandBox.getValue().trim(), isBottomHalf);
     }
 
     @Override
     public boolean charTyped(@NonNull CharacterEvent characterEvent) {
-        if(this.commandBox.charTyped(characterEvent)){
+        if (this.commandBox.charTyped(characterEvent)) {
             return true;
         }
         return super.charTyped(characterEvent);
     }
 
+    private boolean anyButtonClicked(MouseButtonEvent event, boolean isDoubleClick, Button... buttons) {
+        for (Button button : buttons) {
+            if (button != null && button.mouseClicked(event, isDoubleClick)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent mouseEvent, boolean isDoubleClick) {
 
-        if(this.commandBox != null){
+        if (this.commandBox != null) {
             if (this.commandBox.mouseClicked(mouseEvent, isDoubleClick)) {
                 this.commandBox.setFocused(true);
                 return true;
@@ -208,89 +249,71 @@ public class InvButtonEditorScreen extends Screen {
             this.commandBox.setFocused(false);
         }
 
-        if (this.deleteButton != null) {
-            if (this.deleteButton.mouseClicked(mouseEvent, isDoubleClick)) {
-                return true;
-            }
+        if (anyButtonClicked(mouseEvent, isDoubleClick, deleteButton, selectItemButton, selectColorButton)) {
+            return true;
         }
 
-        if (this.selectItemButton != null) {
-            if (this.selectItemButton.mouseClicked(mouseEvent, isDoubleClick)) {
-                return true;
-            }
-        }
-
-        if (this.selectColorButton != null) {
-            if (this.selectColorButton.mouseClicked(mouseEvent, isDoubleClick)) {
-                return true;
-            }
-        }
-
-        if(mouseEvent.button() == 0){
+        if (mouseEvent.button() == 0) {
             if (dragging) return false;
+            if (this.commandBox == null) return true;
+
             var clickedPos = new Vec2((int) mouseEvent.x(), (int) mouseEvent.y());
-            if(this.commandBox == null) return true;
 
             if (selectedButton != null && !selectedButton.getRectangle().containsPoint((int) clickedPos.x, (int) clickedPos.y)) {
                 selectedButton = null;
                 newBtnPos = null;
             }
 
-            // Editing a button
             InventoryButton hoveredButton = getHoveredButtonOrNull((int) mouseEvent.x(), (int) mouseEvent.y());
             if (hoveredButton != null) {
-                newBtnPos = null;
-                selectedButton = hoveredButton;
-                this.commandBox.moveCursorToStart(false);
-                this.commandBox.setVisible(true);
-                this.commandBox.setPosition(hoveredButton.getX() - 42, hoveredButton.getY() + (int) (hoveredButton.getSize() * 16));
-                this.commandBox.setValue(hoveredButton.getCommand());
-                initDelete();
+                beginEditingButton(hoveredButton);
                 return true;
             }
 
-            // Creating a new button
-            this.commandBox.setVisible(true);
-            this.commandBox.setPosition((int) clickedPos.x - 1, (int) clickedPos.y + 17);
-            this.commandBox.setValue("/");
-            this.deleteButton = null;
-            this.selectItemButton = null;
-            this.selectColorButton = null;
-            newBtnPos = clickedPos;
-
+            beginCreatingButton(clickedPos);
         }
 
         return super.mouseClicked(mouseEvent, isDoubleClick);
+    }
 
+    private void beginEditingButton(InventoryButton button) {
+        newBtnPos = null;
+        selectedButton = button;
+        this.commandBox.moveCursorToStart(false);
+        this.commandBox.setVisible(true);
+        this.commandBox.setPosition(button.getX() - 42, button.getY() + (int) (button.getSize() * 16));
+        this.commandBox.setValue(button.getCommand());
+        initEditorControls();
+    }
+
+    private void beginCreatingButton(Vec2 pos) {
+        this.commandBox.setVisible(true);
+        this.commandBox.setPosition((int) pos.x - 1, (int) pos.y + 17);
+        this.commandBox.setValue("/");
+        clearEditorControls();
+        newBtnPos = pos;
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (dragging && selectedButton != null) {
+            boolean isBottomHalf = isInBottomHalf(selectedButton.getY());
+            int relX = selectedButton.getX() - leftPos;
+            int relY = isBottomHalf
+                    ? selectedButton.getY() - (topPos + IMAGE_HEIGHT)
+                    : selectedButton.getY() - topPos;
 
-            boolean isBottomHalf = selectedButton.getY() > (topPos + (imageHeight / 2f));
-
-            if (isBottomHalf) {
-                selectedButton.updatePos(selectedButton.getX() - leftPos, selectedButton.getY() - (topPos + imageHeight), true);
-            } else {
-                selectedButton.updatePos(selectedButton.getX() - leftPos, selectedButton.getY() - topPos, false);
-            }
-
+            selectedButton.updatePos(relX, relY, isBottomHalf);
             selectedButton = null;
         }
         return super.mouseReleased(event);
     }
-
-    private int oldX = 0;
-    private int oldY = 0;
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         if (!dragging || event.button() != 0) return super.mouseDragged(event, dx, dy);
 
         if (selectedButton == null) {
-
-            //Grab hovered button
             InventoryButton hovered = getHoveredButtonOrNull((int) event.x(), (int) event.y());
             if (hovered != null) {
                 selectedButton = hovered;
@@ -298,7 +321,6 @@ public class InvButtonEditorScreen extends Screen {
                 oldY = (int) event.y() - selectedButton.getY();
             }
         } else {
-            //Move the button
             selectedButton.setPosition((int) (event.x() - oldX), (int) (event.y() - oldY));
         }
 
@@ -308,6 +330,7 @@ public class InvButtonEditorScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (selectedButton == null) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+
         float prevSize = selectedButton.getSize();
         float step = (float) (1 / 10f * scrollY);
         float newSize = prevSize + step;
@@ -319,7 +342,23 @@ public class InvButtonEditorScreen extends Screen {
     @Override
     public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY, leftPos, topPos, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, 256, 256);
+    }
+
+    private void renderItemIcon(GuiGraphicsExtractor graphics, ItemStack icon, int x, int y, float size) {
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(16 * size / 2 - 8, 16 * size / 2 - 8);
+        graphics.item(icon, x, y);
+        pose.popMatrix();
+    }
+
+    private void renderEditorControls(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        for (Button button : new Button[]{deleteButton, selectItemButton, selectColorButton}) {
+            if (button != null) {
+                button.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            }
+        }
     }
 
     @Override
@@ -327,18 +366,12 @@ public class InvButtonEditorScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         graphics.centeredText(Lwib.mc.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
-
         graphics.centeredText(Lwib.mc.font, Component.literal("Move mode (LCTRL): " + dragging), this.width / 2, 20, 0xFFFFFFFF);
-
 
         for (InventoryButton button : Lwib.inventoryButtons) {
             if (button.isMarkedForDeletion()) continue;
             graphics.fill(RenderPipelines.GUI, button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), button.getColor());
-            Matrix3x2fStack pose = graphics.pose();
-            pose.pushMatrix();
-            pose.translate(16 * button.getSize() / 2 - 8, 16 * button.getSize() / 2 - 8);
-            graphics.item(button.getIcon().create(), button.getX(), button.getY());
-            pose.popMatrix();
+            renderItemIcon(graphics, button.getIcon().create(), button.getX(), button.getY(), button.getSize());
         }
 
         // Editor
@@ -351,24 +384,13 @@ public class InvButtonEditorScreen extends Screen {
             graphics.centeredText(Lwib.mc.font, Component.literal("Tip: You can resize a button with scroll wheel while editing it."), this.width / 2, 30, 0xFFAAAAAA);
         }
 
-        if (this.deleteButton != null) {
-            this.deleteButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        }
-
-        if (this.selectItemButton != null) {
-            this.selectItemButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        }
-
-        if (this.selectColorButton != null) {
-            this.selectColorButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        }
+        renderEditorControls(graphics, mouseX, mouseY, partialTick);
 
         this.commandBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
-
     private void renderEditor(GuiGraphicsExtractor graphics, int x, int y) {
-        int color = 0xFFFFFFFF;
+        int color = DEFAULT_BUTTON_COLOR;
         String str = "Create a button";
         ItemStack icon = Items.DYE.gray().getDefaultInstance();
         float size = 1f;
@@ -387,11 +409,10 @@ public class InvButtonEditorScreen extends Screen {
 
         final int startX = x - EDITOR_WIDTH / 2 + iconOffset;
         final int startY = y - topPadding;
-
         final int endX = x + EDITOR_WIDTH / 2 + iconOffset;
 
         // Background
-        graphics.fill(startX, startY, x + EDITOR_WIDTH / 2 + iconOffset, y + editorH, 0xFF222222);
+        graphics.fill(startX, startY, endX, y + editorH, 0xFF222222);
 
         this.commandBox.setPosition(startX + 2, y + 2 + (int) (size * 16));
 
@@ -408,12 +429,7 @@ public class InvButtonEditorScreen extends Screen {
         graphics.fill(x, y, (int) (x + 16 * size), (int) (y + 16 * size), color);
 
         // Icon
-        Matrix3x2fStack pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(16 * size / 2 - 8, 16 * size / 2 - 8);
-        graphics.item(icon, x, y);
-        pose.popMatrix();
-
+        renderItemIcon(graphics, icon, x, y, size);
     }
 
     @Override
