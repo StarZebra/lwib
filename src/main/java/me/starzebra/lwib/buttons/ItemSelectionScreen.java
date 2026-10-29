@@ -1,5 +1,6 @@
 package me.starzebra.lwib.buttons;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import me.starzebra.lwib.Lwib;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -14,7 +15,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -199,7 +199,7 @@ public class ItemSelectionScreen extends Screen {
 
         this.searchBox.setFocused(false);
 
-        if (mouseEvent.button() == 0) {
+        if (mouseEvent.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int mouseX = (int) mouseEvent.x();
             int mouseY = (int) mouseEvent.y();
 
@@ -238,7 +238,7 @@ public class ItemSelectionScreen extends Screen {
             return true;
         }
 
-        if (keyEvent.input() == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyEvent.input() == InputConstants.KEY_ESCAPE) {
             this.onClose();
             return true;
         }

@@ -18,7 +18,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec2;
 import org.joml.Matrix3x2fStack;
 import org.jspecify.annotations.NonNull;
-import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
 
@@ -44,6 +43,7 @@ public class InvButtonEditorScreen extends Screen {
     private InventoryButton selectedButton;
 
     private boolean dragging = false;
+    private boolean dragPickupAttempted = false;
     private int oldX = 0;
     private int oldY = 0;
 
@@ -180,7 +180,7 @@ public class InvButtonEditorScreen extends Screen {
     public boolean keyPressed(@NonNull KeyEvent keyEvent) {
         if (this.commandBox.keyPressed(keyEvent)) {
             return true;
-        } else if (this.commandBox.isFocused() && this.commandBox.isVisible() && keyEvent.input() == GLFW.GLFW_KEY_ENTER) {
+        } else if (this.commandBox.isFocused() && this.commandBox.isVisible() && keyEvent.input() == InputConstants.KEY_RETURN) {
 
             if (selectedButton != null) {
                 selectedButton.setCommand(this.commandBox.getValue());
@@ -240,7 +240,6 @@ public class InvButtonEditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(@NonNull MouseButtonEvent mouseEvent, boolean isDoubleClick) {
-
         if (this.commandBox != null) {
             if (this.commandBox.mouseClicked(mouseEvent, isDoubleClick)) {
                 this.commandBox.setFocused(true);
@@ -253,7 +252,8 @@ public class InvButtonEditorScreen extends Screen {
             return true;
         }
 
-        if (mouseEvent.button() == 0) {
+        if (mouseEvent.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            dragPickupAttempted = false;
             if (dragging) return false;
             if (this.commandBox == null) return true;
 
@@ -311,14 +311,17 @@ public class InvButtonEditorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (!dragging || event.button() != 0) return super.mouseDragged(event, dx, dy);
+        if (!dragging || event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseDragged(event, dx, dy);
 
         if (selectedButton == null) {
-            InventoryButton hovered = getHoveredButtonOrNull((int) event.x(), (int) event.y());
-            if (hovered != null) {
-                selectedButton = hovered;
-                oldX = (int) event.x() - selectedButton.getX();
-                oldY = (int) event.y() - selectedButton.getY();
+            if (!dragPickupAttempted) {
+                dragPickupAttempted = true;
+                InventoryButton hovered = getHoveredButtonOrNull((int) event.x(), (int) event.y());
+                if (hovered != null) {
+                    selectedButton = hovered;
+                    oldX = (int) event.x() - selectedButton.getX();
+                    oldY = (int) event.y() - selectedButton.getY();
+                }
             }
         } else {
             selectedButton.setPosition((int) (event.x() - oldX), (int) (event.y() - oldY));
