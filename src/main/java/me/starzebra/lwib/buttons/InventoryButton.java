@@ -5,14 +5,16 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import me.starzebra.lwib.Lwib;
 import me.starzebra.lwib.mixin.accessor.AbstractContainerScreenAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import org.joml.Matrix3x2fStack;
@@ -84,11 +86,11 @@ public class InventoryButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (!isActive()) return;
         this.updateScreenPos();
 
-        graphics.fill(RenderPipelines.GUI, getX(), getY(), getX() + this.width, getY() + this.height, this.color);
+        graphics.fill(GuiPipeline.DEFAULT, getX(), getY(), getX() + this.width, getY() + this.height, this.color);
 
         if (this.icon != null) {
 
@@ -132,6 +134,7 @@ public class InventoryButton extends AbstractWidget {
     @Override
     public void playDownSound(@NonNull SoundManager handler) {
         // Remove the click sound
+        handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 
     public void updatePos(int newX, int newY, boolean newIsBottom) {

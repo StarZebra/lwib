@@ -3,12 +3,12 @@ package me.starzebra.lwib.buttons;
 import com.mojang.blaze3d.platform.InputConstants;
 import me.starzebra.lwib.Lwib;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -104,14 +104,17 @@ public class ItemSelectionScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         // Title
         graphics.centeredText(Lwib.mc.font, this.title, this.width / 2, 10, 0xFFFFFF);
 
         // Search box
-        this.searchBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        this.searchBox.extractRenderState(graphics);
 
         // Grid background
         graphics.fill(
@@ -142,7 +145,7 @@ public class ItemSelectionScreen extends Screen {
 
             // Highlight on hover
             if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
-                graphics.fill(RenderPipelines.GUI, x, y, x + 16, y + 16, 0x80FFFFFF);
+                graphics.fill(GuiPipeline.DEFAULT, x, y, x + 16, y + 16, 0x80FFFFFF);
             }
 
             // Render item

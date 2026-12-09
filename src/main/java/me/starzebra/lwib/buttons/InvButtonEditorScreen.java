@@ -3,6 +3,7 @@ package me.starzebra.lwib.buttons;
 import com.mojang.blaze3d.platform.InputConstants;
 import me.starzebra.lwib.Lwib;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -10,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -343,9 +343,9 @@ public class InvButtonEditorScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY, leftPos, topPos, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, 256, 256);
+    public void extractBackground(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, INVENTORY, leftPos, topPos, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT, 256, 256);
     }
 
     private void renderItemIcon(GuiGraphicsExtractor graphics, ItemStack icon, int x, int y, float size) {
@@ -356,24 +356,24 @@ public class InvButtonEditorScreen extends Screen {
         pose.popMatrix();
     }
 
-    private void renderEditorControls(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    private void renderEditorControls(GuiGraphicsExtractor graphics) {
         for (Button button : new Button[]{deleteButton, selectItemButton, selectColorButton}) {
             if (button != null) {
-                button.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                button.extractRenderState(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         graphics.centeredText(Lwib.mc.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
         graphics.centeredText(Lwib.mc.font, Component.literal("Move mode (LCTRL): " + dragging), this.width / 2, 20, 0xFFFFFFFF);
 
         for (InventoryButton button : Lwib.inventoryButtons) {
             if (button.isMarkedForDeletion()) continue;
-            graphics.fill(RenderPipelines.GUI, button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), button.getColor());
+            graphics.fill(GuiPipeline.DEFAULT, button.getX(), button.getY(), button.getX() + button.getWidth(), button.getY() + button.getHeight(), button.getColor());
             renderItemIcon(graphics, button.getIcon().create(), button.getX(), button.getY(), button.getSize());
         }
 
@@ -387,9 +387,9 @@ public class InvButtonEditorScreen extends Screen {
             graphics.centeredText(Lwib.mc.font, Component.literal("Tip: You can resize a button with scroll wheel while editing it."), this.width / 2, 30, 0xFFAAAAAA);
         }
 
-        renderEditorControls(graphics, mouseX, mouseY, partialTick);
+        renderEditorControls(graphics);
 
-        this.commandBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        this.commandBox.extractRenderState(graphics);
     }
 
     private void renderEditor(GuiGraphicsExtractor graphics, int x, int y) {

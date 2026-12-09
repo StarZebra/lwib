@@ -2,10 +2,10 @@ package me.starzebra.lwib.buttons;
 
 import me.starzebra.lwib.Lwib;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
 public class ColorPickerScreen extends Screen {
@@ -147,8 +147,8 @@ public class ColorPickerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         // Title
         graphics.centeredText(Lwib.mc.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
@@ -158,7 +158,7 @@ public class ColorPickerScreen extends Screen {
 
         // Current color preview
         int currentColor = (alpha << 24) | (red << 16) | (green << 8) | blue;
-        graphics.fill(RenderPipelines.GUI, previewX, previewY, previewX + previewSize, previewY + previewSize, currentColor);
+        graphics.fill(GuiPipeline.DEFAULT, previewX, previewY, previewX + previewSize, previewY + previewSize, currentColor);
 
         // Border around preview
         graphics.fill(previewX - 1, previewY - 1, previewX + previewSize + 1, previewY, 0xFFFFFFFF);

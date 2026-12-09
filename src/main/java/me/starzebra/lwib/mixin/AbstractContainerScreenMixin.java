@@ -2,9 +2,11 @@ package me.starzebra.lwib.mixin;
 
 import me.starzebra.lwib.Lwib;
 import me.starzebra.lwib.buttons.InventoryButton;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +14,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin extends Screen {
@@ -56,8 +59,26 @@ public abstract class AbstractContainerScreenMixin extends Screen {
                 }
             }
 
+
             this.addRenderableWidget(invButton);
 
+        }
+    }
+
+    /* Need to intercept here because 26.4 added some weird slotgroups to empty space in the player inventory.
+       Which took priority over Lwib's buttons because the slotgroups were added before the buttons to the containers children.
+       Might make this behavior toggleable in the future.
+     */
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    private void lwib$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        for (GuiEventListener child : this.children()) {
+            if (child instanceof InventoryButton button
+                    && button.isMouseOver(event.x(), event.y())
+                    && button.mouseClicked(event, doubleClick)) {
+                this.setFocused(button);
+                cir.setReturnValue(true);
+                return;
+            }
         }
     }
 
